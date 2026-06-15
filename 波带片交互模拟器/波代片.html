@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fresnel Zone Plate Simulator | 菲涅耳波带片仿真系统</title>
+    <style>
+        @font-face {
+            font-family: 'Inter';
+            font-style: normal;
+            font-weight: 300 700;
+            font-display: swap;
+            src: local('Inter'), local('Helvetica Neue'), local('Arial'), sans-serif;
+        }
+        @font-face {
+            font-family: 'JetBrains Mono';
+            font-style: normal;
+            font-weight: 400 500;
+            font-display: swap;
+            src: local('JetBrains Mono'), local('Consolas'), local('Monaco'), monospace;
+        }
+    </style>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="header glass-panel">
+            <div class="header-content">
+                <div class="logo">
+                    <span class="logo-icon">◎</span>
+                    <h1>菲涅耳波带片仿真系统</h1>
+                    <span class="version">v2.0</span>
+                </div>
+                <div class="header-controls">
+                    <button class="btn-glass" id="fullscreenBtn" title="全屏">
+                        <span class="icon">⛶</span>
+                    </button>
+                    <button class="btn-glass primary" id="exportReport">
+                        <span class="icon">↓</span> 导出报告
+                    </button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <aside class="sidebar glass-panel" id="paramSidebar">
+                <div class="panel-header">
+                    <h2>参数控制</h2>
+                    <button class="btn-collapse" id="collapseParams">◀</button>
+                </div>
+
+                <section class="param-section">
+                    <h3 class="section-title"><span class="icon">⚙</span> 基础参数</h3>
+                    
+                    <div class="param-group">
+                        <label class="param-label">
+                            环数 (n)
+                            <button class="lock-btn" data-param="rings">🔓</button>
+                        </label>
+                        <div class="param-control">
+                            <input type="range" id="rings" min="1" max="50" value="10" step="1">
+                            <input type="number" id="ringsNum" class="param-input" value="10" min="1" max="50">
+                            <button class="step-btn" data-action="decrease" data-param="rings">−</button>
+                            <button class="step-btn" data-action="increase" data-param="rings">+</button>
+                        </div>
+                    </div>
+
+                    <div class="param-group">
+                        <label class="param-label">
+                            焦距 f (mm)
+                            <button class="lock-btn" data-param="focalLength">🔓</button>
+                        </label>
+                        <div class="param-control">
+                            <input type="range" id="focalLength" min="10" max="1000" value="100" step="1">
+                            <input type="number" id="focalLengthNum" class="param-input" value="100" min="10" max="1000">
+                            <button class="step-btn" data-action="decrease" data-param="focalLength">−</button>
+                            <button class="step-btn" data-action="increase" data-param="focalLength">+</button>
+                        </div>
+                    </div>
+
+                    <div class="param-group">
+                        <label class="param-label">
+                            波长 λ (nm)
+                            <button class="lock-btn" data-param="wavelength">🔓</button>
+                        </label>
+                        <div class="param-control">
+                            <input type="range" id="wavelength" min="200" max="2000" value="632.8" step="0.1">
+                            <input type="number" id="wavelengthNum" class="param-input" value="632.8" min="200" max="2000" step="0.1">
+                            <button class="step-btn" data-action="decrease" data-param="wavelength">−</button>
+                            <button class="step-btn" data-action="increase" data-param="wavelength">+</button>
+                        </div>
+                    </div>
+
+                    <div class="param-group">
+                        <label class="param-label">波带类型</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="zoneType" value="binary" checked>
+                                <span class="radio-label">二元相位</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="zoneType" value="blazed">
+                                <span class="radio-label">闪耀光栅</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="zoneType" value="amplitude">
+                                <span class="radio-label">振幅型</span>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="param-section">
+                    <h3 class="section-title"><span class="icon">⚡</span> 高级参数</h3>
+
+                    <div class="param-group">
+                        <label class="param-label">
+                            衍射级次 m
+                            <button class="lock-btn" data-param="diffOrder">🔓</button>
+                        </label>
+                        <div class="param-control">
+                            <input type="range" id="diffOrder" min="1" max="10" value="1" step="1">
+                            <input type="number" id="diffOrderNum" class="param-input" value="1" min="1" max="10">
+                        </div>
+                    </div>
+
+                    <div class="param-group">
+                        <label class="param-label">偏振态</label>
+                        <div class="radio-group horizontal">
+                            <label class="radio-option">
+                                <input type="radio" name="polarization" value="unpolarized" checked>
+                                <span class="radio-label">自然光</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="polarization" value="linear">
+                                <span class="radio-label">线偏振</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="polarization" value="circular">
+                                <span class="radio-label">圆偏振</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="param-group" id="polarizationAngleGroup" style="display: none;">
+                        <label class="param-label">偏振角 θ (°)</label>
+                        <input type="range" id="polarizationAngle" min="0" max="180" value="0" step="1">
+                        <span class="param-value" id="polarizationAngleValue">0°</span>
+                    </div>
+                </section>
+
+                <section class="param-section">
+                    <h3 class="section-title"><span class="icon">🌡</span> 环境参数</h3>
+
+                    <div class="param-group">
+                        <label class="param-label">温度 T (K)</label>
+                        <input type="range" id="temperature" min="200" max="400" value="293" step="1">
+                        <span class="param-value" id="temperatureValue">293 K</span>
+                    </div>
+
+                    <div class="param-group">
+                        <label class="param-label">气压 P (atm)</label>
+                        <input type="range" id="pressure" min="0.5" max="2" value="1" step="0.01">
+                        <span class="param-value" id="pressureValue">1.00 atm</span>
+                    </div>
+
+                    <div class="param-group">
+                        <label class="param-label">折射率 n₀</label>
+                        <input type="range" id="refractiveIndex" min="1.0" max="1.5" value="1.0" step="0.0001">
+                        <span class="param-value" id="refractiveIndexValue">1.0000</span>
+                    </div>
+                </section>
+
+                <section class="param-section">
+                    <h3 class="section-title"><span class="icon">⚠</span> 缺陷与湍流</h3>
+
+                    <div class="param-group">
+                        <label class="param-label">
+                            <span class="toggle-switch">
+                                <input type="checkbox" id="enableDefects">
+                                <span class="slider"></span>
+                            </span>
+                            启用缺陷仿真
+                        </label>
+                    </div>
+
+                    <div class="defect-controls" id="defectControls" style="display: none;">
+                        <div class="param-group">
+                            <label class="param-label">缺陷类型</label>
+                            <select id="defectType" class="select-input">
+                                <option value="random">随机缺陷</option>
+                                <option value="localized">局部缺陷</option>
+                                <option value="periodic">周期性缺陷</option>
+                                <option value="scratch">划痕</option>
+                            </select>
+                        </div>
+                        <div class="param-group">
+                            <label class="param-label">缺陷密度 (%)</label>
+                            <input type="range" id="defectDensity" min="0" max="20" value="5" step="0.5">
+                            <span class="param-value" id="defectDensityValue">5%</span>
+                        </div>
+                    </div>
+
+                    <div class="param-group">
+                        <label class="param-label">
+                            <span class="toggle-switch">
+                                <input type="checkbox" id="enableTurbulence">
+                                <span class="slider"></span>
+                            </span>
+                            启用湍流模拟
+                        </label>
+                    </div>
+
+                    <div class="turbulence-controls" id="turbulenceControls" style="display: none;">
+                        <div class="param-group">
+                            <label class="param-label">湍流强度 C²n</label>
+                            <input type="range" id="turbulenceStrength" min="1e-17" max="1e-13" value="1e-15" step="1e-17">
+                            <span class="param-value" id="turbulenceStrengthValue">1.0×10⁻¹⁵</span>
+                        </div>
+                        <div class="param-group">
+                            <label class="param-label">风速 v (m/s)</label>
+                            <input type="range" id="windSpeed" min="0" max="50" value="5" step="0.5">
+                            <span class="param-value" id="windSpeedValue">5.0 m/s</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="param-section">
+                    <h3 class="section-title"><span class="icon">🎯</span> 计算精度</h3>
+
+                    <div class="param-group">
+                        <label class="param-label">采样点数</label>
+                        <select id="samplePoints" class="select-input">
+                            <option value="256">256 (快速)</option>
+                            <option value="512" selected>512 (平衡)</option>
+                            <option value="1024">1024 (高精度)</option>
+                            <option value="2048">2048 (超精度)</option>
+                        </select>
+                    </div>
+
+                    <div class="param-group">
+                        <label class="param-label">
+                            <span class="toggle-switch">
+                                <input type="checkbox" id="normalization" checked>
+                                <span class="slider"></span>
+                            </span>
+                            归一化处理
+                        </label>
+                    </div>
+                </section>
+            </aside>
+
+            <div class="visualization-container">
+                <div class="viz-tabs glass-panel">
+                    <button class="tab-btn active" data-view="zoneplate">波带片</button>
+                    <button class="tab-btn" data-view="spot">光斑分布</button>
+                    <button class="tab-btn" data-view="crosssection">截面图</button>
+                    <button class="tab-btn" data-view="intensity">光强曲线</button>
+                    <button class="tab-btn" data-view="3d">3D光场</button>
+                    <button class="tab-btn" data-view="raytrace">光路追踪</button>
+                </div>
+
+                <div class="viz-area glass-panel">
+                    <div class="viz-canvas-container" id="vizContainer">
+                        <canvas id="mainCanvas"></canvas>
+                        <div class="loading-overlay" id="loadingOverlay">
+                            <div class="spinner"></div>
+                            <span>计算中...</span>
+                        </div>
+                    </div>
+
+                    <div class="split-controls">
+                        <button class="btn-split" id="splitViewBtn" title="分屏对比">
+                            <span>⊞</span>
+                        </button>
+                        <button class="btn-zoom" id="zoomIn" title="放大">+</button>
+                        <button class="btn-zoom" id="zoomOut" title="缩小">−</button>
+                        <button class="btn-zoom" id="resetView" title="重置">⟲</button>
+                    </div>
+                </div>
+
+                <div class="data-panel glass-panel">
+                    <div class="data-tabs">
+                        <button class="data-tab active" data-data="optical">光学参数</button>
+                        <button class="data-tab" data-data="efficiency">衍射效率</button>
+                        <button class="data-tab" data-data="aberration">像差分析</button>
+                    </div>
+                    <div class="data-content" id="dataContent"></div>
+                </div>
+            </div>
+
+            <aside class="analysis-sidebar glass-panel">
+                <section class="analysis-section">
+                    <h3 class="section-title"><span class="icon">📊</span> 参数历史</h3>
+                    <div class="history-list" id="paramHistory">
+                        <div class="history-item" data-index="0">
+                            <span class="history-label">初始配置</span>
+                            <span class="history-time">--</span>
+                        </div>
+                    </div>
+                    <div class="history-actions">
+                        <button class="btn-sm" id="saveSnapshot">📷 快照</button>
+                        <button class="btn-sm" id="clearHistory">🗑 清空</button>
+                    </div>
+                </section>
+
+                <section class="analysis-section">
+                    <h3 class="section-title"><span class="icon">📁</span> 模板库</h3>
+                    <div class="template-grid" id="templateGrid">
+                        <button class="template-card" data-template="xray">
+                            <span class="template-icon">⚛</span>
+                            <span class="template-name">X射线聚焦</span>
+                        </button>
+                        <button class="template-card" data-template="visible">
+                            <span class="template-icon">💡</span>
+                            <span class="template-name">可见光成像</span>
+                        </button>
+                        <button class="template-card" data-template="uv">
+                            <span class="template-icon">🔆</span>
+                            <span class="template-name">紫外光刻</span>
+                        </button>
+                        <button class="template-card" data-template="custom">
+                            <span class="template-icon">✏</span>
+                            <span class="template-name">自定义</span>
+                        </button>
+                    </div>
+                </section>
+
+                <section class="analysis-section">
+                    <h3 class="section-title"><span class="icon">🔍</span> 参数扫描</h3>
+                    <div class="scan-config">
+                        <div class="param-group">
+                            <label class="param-label">扫描参数</label>
+                            <select id="scanParam" class="select-input">
+                                <option value="wavelength">波长</option>
+                                <option value="focalLength">焦距</option>
+                                <option value="rings">环数</option>
+                            </select>
+                        </div>
+                        <div class="param-group">
+                            <label class="param-label">范围</label>
+                            <div class="range-inputs">
+                                <input type="number" id="scanStart" class="param-input small" value="400">
+                                <span>→</span>
+                                <input type="number" id="scanEnd" class="param-input small" value="800">
+                            </div>
+                        </div>
+                        <div class="param-group">
+                            <label class="param-label">步进</label>
+                            <input type="number" id="scanStep" class="param-input small" value="50">
+                        </div>
+                        <button class="btn-glass full-width" id="startScan">▶ 开始扫描</button>
+                    </div>
+                </section>
+
+                <section class="analysis-section collapsible">
+                    <h3 class="section-title collapsible-header">
+                        <span class="icon">📚</span> 专业原理
+                        <span class="collapse-icon">▼</span>
+                    </h3>
+                    <div class="collapsible-content">
+                        <div class="theory-content">
+                            <h4>菲涅耳波带片原理</h4>
+                            <p>菲涅耳波带片是一种基于衍射原理的光学元件，由一系列同心圆环组成。每个环的半径满足：</p>
+                            <div class="formula">rₙ = √(nλf)</div>
+                            <p>其中 n 为环数，λ 为波长，f 为焦距。</p>
+                            <h4>衍射效率</h4>
+                            <p>二元波带片的一级衍射效率理论值为约 40.5%，而闪耀波带片可达到 100%。</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="analysis-section collapsible">
+                    <h3 class="section-title collapsible-header">
+                        <span class="icon">🚀</span> 前沿应用
+                        <span class="collapse-icon">▼</span>
+                    </h3>
+                    <div class="collapsible-content">
+                        <div class="application-content">
+                            <div class="app-item">
+                                <span class="app-icon">🔬</span>
+                                <div class="app-info">
+                                    <h5>X射线显微镜</h5>
+                                    <p>无透镜X射线成像</p>
+                                </div>
+                            </div>
+                            <div class="app-item">
+                                <span class="app-icon">🛰</span>
+                                <div class="app-info">
+                                    <h5>同步辐射</h5>
+                                    <p>高能光子聚焦</p>
+                                </div>
+                            </div>
+                            <div class="app-item">
+                                <span class="app-icon">💊</span>
+                                <div class="app-info">
+                                    <h5>医学成像</h5>
+                                    <p>X射线相衬成像</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </aside>
+        </main>
+
+        <div class="comparison-overlay" id="comparisonOverlay" style="display: none;">
+            <div class="comparison-header">
+                <h3>分屏参数对比</h3>
+                <button class="btn-close" id="closeComparison">×</button>
+            </div>
+            <div class="comparison-container">
+                <div class="comparison-left glass-panel">
+                    <h4>配置 A</h4>
+                    <div class="compare-params" id="compareParamsA"></div>
+                    <div class="compare-canvas">
+                        <canvas id="compareCanvasA"></canvas>
+                    </div>
+                </div>
+                <div class="comparison-divider"></div>
+                <div class="comparison-right glass-panel">
+                    <h4>配置 B</h4>
+                    <div class="compare-params" id="compareParamsB"></div>
+                    <div class="compare-canvas">
+                        <canvas id="compareCanvasB"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal" id="scanModal" style="display: none;">
+            <div class="modal-content glass-panel">
+                <div class="modal-header">
+                    <h3>参数扫描结果</h3>
+                    <button class="btn-close" id="closeScanModal">×</button>
+                </div>
+                <div class="modal-body">
+                    <canvas id="scanChart"></canvas>
+                    <div class="scan-summary" id="scanSummary"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="notification-container" id="notifications"></div>
+    </div>
+
+    <script src="simulation.js"></script>
+    <script src="renderer.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
